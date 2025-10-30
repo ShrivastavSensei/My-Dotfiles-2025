@@ -1,0 +1,281 @@
+PLUGIN_DIR="$HOME/.config/sketchybar/plugins-try"
+
+# =============================================================================
+# EVENTS
+# =============================================================================
+
+# These custom events are triggered by AeroSpace commands in your .toml file.
+sketchybar --add event aerospace_workspace_change "AEROSPACE_WORKSPACE_CHANGE" \
+           --add event aerospace_focus_change "AEROSPACE_FOCUS_CHANGE"
+
+##### Bar Appearance #####
+
+# UNIFIED BAR DECLARATION: Sets height, position, and translucency.
+# color=0xAA282828 gives you the dark translucent background.
+sketchybar -m --bar blur_radius=0                                                             \
+                    height=43                                                              \
+                    position=top     \
+                    padding_left=10  \
+                    padding_right=10 \
+                    y_offset=-5      \
+                    topmost=true \
+                    display=all \
+                    color=0xAA282828 \
+                    border_width=0                                                           \
+                    corner_radius=9                                                           \
+                    border_color=0x00000000 \
+              --add item apple.logo left                                                      \
+              --set apple.logo icon=󰀵                                                         \
+                               icon.font="Hack Nerd Font regular:Bold:25.0"                   \
+                               label.drawing=off                                              \
+                               icon.padding_left=10                                           \
+                               icon.y_offset=2  \
+                               icon.font.size=20 \
+                               icon.padding_right=20                                          \
+                               click_script="sketchybar -m --set \$NAME popup.drawing=toggle" \
+                               popup.background.border_width=2                                \
+                               popup.background.corner_radius=3                                \
+                               popup.background.border_color=0xff9dd274                       \
+                                                                                              \
+              --default background.padding_left=5                                             \
+                        background.padding_right=5                                            \
+                        icon.padding_right=5                                                  \
+                        icon.font="Hack Nerd Font Regular:Bold:16.0"                                          \
+                        label.font="Hack Nerd Font Regular:Semibold:13.0"                                     \
+                                                                                              \
+              --add item apple.preferences popup.apple.logo                                   \
+              --set apple.preferences icon=⚒︎                                                  \
+                               label="Preferences"                                            \
+                               click_script="open -a 'System Preferences';                    
+                                             sketchybar -m --set apple.logo popup.drawing=off"\
+              --add item apple.activity popup.apple.logo                                      \
+              --set apple.activity icon=⌨                                                     \
+                               label="Activity"                                               \
+                               click_script="open -a 'Activity Monitor';                       
+                                             sketchybar -m --set apple.logo popup.drawing=off"\
+              --add item apple.lock popup.apple.logo                                          \
+              --set apple.lock icon=?                                                        \
+                               label="About this Mac"                                            \
+                               click_script="open -a 'System information';                           
+                                             sketchybar -m --set apple.logo popup.drawing=off"
+
+
+##### Changing Defaults #####
+# We now change some default values that are applied to all further items
+sketchybar --default updates=when_shown                    \
+                     drawing=on                            \
+                     icon.font="Hack Nerd Font:Bold:17.0"  \
+                     icon.color=0xffFFD700                 \
+                     label.font="Fira Code Bold:Bold:14.0"      \
+                     label.color=0xffccffe2              \
+                     label.padding_left=4                  \
+                     label.padding_right=4                 \
+                     icon.padding_left=4                   \
+                     icon.padding_right=4
+
+##### AeroSpace Workspace Indicators #####
+# This section now creates standard items for workspaces and links them to the custom AeroSpace event.
+
+SPACE_ICONS=("1" "2" "3" "4" "5" "6" "7" "8" "9" "10")
+
+for i in "${!SPACE_ICONS[@]}"
+do
+  sid=$(($i+1))
+  sketchybar --add item aerospace.workspace.$sid left                    \
+             --set aerospace.workspace.$sid icon=${SPACE_ICONS[i]}      \
+                                            icon.padding_left=8          \
+                                            icon.padding_right=8         \
+                                            label.drawing=off            \
+                                            background.padding_left=5    \
+                                            background.padding_right=5   \
+                                            background.color=0x00000000  \
+                                            background.corner_radius=5   \
+                                            background.height=22         \
+                                            background.drawing=on        \
+                                            background.border_color=0x00000000 \
+                                            background.border_width=1 \
+                                            script="bash $PLUGIN_DIR/aerospace_spaces.sh" \
+                                            click_script="aerospace workspace $sid" \
+             --subscribe aerospace.workspace.$sid aerospace_workspace_change
+done
+
+# The script for handling the state must also subscribe to the new event
+sketchybar --add item aerospace.spaces_handler left \
+           --set aerospace.spaces_handler script="bash $PLUGIN_DIR/aerospace_spaces.sh" \
+           --subscribe aerospace.spaces_handler aerospace_workspace_change
+
+##### Adding Left Items #####
+sketchybar --add item space_separator left                            \
+           --set space_separator icon=                               \
+                                 icon.color=0xffFFD700                \
+                                 background.padding_left=15           \
+                                 background.padding_right=15          \
+                                 label.drawing=off                    \
+                                                                      \
+           --add item window_title left                               \
+           --set window_title    script="bash $PLUGIN_DIR/window_title.sh" \
+                                 label.font="FiraCode Nerd Font Mono:Bold:17.0" \
+                                 label.color=0xffccffe2               \
+                                 label.background.color=0xff504945    \
+                                 label.background.height=22           \
+                                 label.background.corner_radius=5     \
+                                 label.background.padding_right=10    \
+                                 label.background.padding_left=10     \
+                                 icon.drawing=off                     \
+           --subscribe window_title front_app_switched
+
+
+##### Adding Right Items #####
+sketchybar --add item battery right                      \
+           --set battery script="bash $PLUGIN_DIR/battery.sh" \
+                         update_freq=7.5                  \
+                         label.color=0xffccffe2           \
+                         background.color=0xAA83a598      \
+                         background.height=20              \
+                         background.corner_radius=5        \
+           --subscribe battery system_woke
+
+# Your other items (wifi, sound, spotify, time, date, mic, cpu) follow here...
+# I'm only modifying colors for visual consistency (using a translucent background for them too)
+
+sketchybar --add item wifi right                         \
+           --set wifi    script="bash $PLUGIN_DIR/wifi.sh"    \
+                         background.color=0xAA b16286     \
+                         background.height=20            \
+                         background.corner_radius=5      \
+                         label.color=0xffccffe2          \
+                         update_freq=5
+
+sketchybar                 \
+--add item sound right     \
+--set sound                \
+update_freq=1              \
+icon.color=0xffccffe2      \
+label.color=0xffccffe2     \
+background.color=0xAA689d6a \
+background.height=20       \
+background.corner_radius=5 \
+script="bash $PLUGIN_DIR/sound.sh"
+
+SPOTIFY_EVENT="com.spotify.client.PlaybackStateChanged"
+POPUP_SCRIPT="sketchybar -m --set \$NAME popup.drawing=toggle"
+
+sketchybar --add       event           spotify_change $SPOTIFY_EVENT      \
+           --add       item            spotify.name left                  \
+           --set       spotify.name    click_script="$POPUP_SCRIPT"       \
+                                       popup.horizontal=on                \
+                                       popup.align=left                   \
+                                       icon.drawing=off                   \
+                                       label.font="FiraCode Nerd Font Mono:Bold:15.0" \
+                                                                          \
+           --add       item            spotify.back popup.spotify.name    \
+           --set       spotify.back    icon=↩                              \
+                                       icon.padding_left=5                \
+                                       icon.padding_right=5               \
+                                       script="bash $PLUGIN_DIR/spotify.sh"    \
+                                       label.drawing=off                  \
+           --subscribe spotify.back    mouse.clicked                      \
+                                                                          \
+           --add       item            spotify.play popup.spotify.name    \
+           --set       spotify.play    icon=⏯                            \
+                                       icon.padding_left=5                \
+                                       icon.padding_right=5               \
+                                       updates=on                         \
+                                       label.drawing=off                  \
+                                       script="bash $PLUGIN_DIR/spotify.sh"    \
+           --subscribe spotify.play    mouse.clicked spotify_change       \
+                                                                          \
+           --add       item            spotify.next popup.spotify.name    \
+           --set       spotify.next    icon=↪                             \
+                                       icon.padding_left=5                \
+                                       icon.padding_right=10              \
+                                       label.drawing=off                  \
+                                       script="bash $PLUGIN_DIR/spotify.sh"    \
+           --subscribe spotify.next    mouse.clicked                      \
+                                                                          \
+           --add       item            spotify.shuffle popup.spotify.name \
+           --set       spotify.shuffle icon=☇                             \
+                                       icon.highlight_color=0xff1DB954    \
+                                       icon.padding_left=5                \
+                                       icon.padding_right=5               \
+                                       label.drawing=off                  \
+                                       script="bash $PLUGIN_DIR/spotify.sh"    \
+           --subscribe spotify.shuffle mouse.clicked                      \
+                                                                          \
+           --add       item            spotify.repeat popup.spotify.name  \
+           --set       spotify.repeat  icon=∞                             \
+                                       icon.highlight_color=0xff1DB954    \
+                                       icon.padding_left=5                \
+                                       icon.padding_right=5               \
+                                       label.drawing=off                  \
+                                       script="bash $PLUGIN_DIR/spotify.sh"    \
+           --subscribe spotify.repeat  mouse.clicked
+
+sketchybar -m --add       item               time             right                                        \
+              --set       time               update_freq=2                                                 \
+                                             icon=                                                        \
+                                             icon.padding_right=5                                          \
+                                             label.padding_left=0                                          \
+                                             icon.color=0xffccffe2                                         \
+                                             icon.font.size=12.0                                           \
+                                             icon.y_offset=1                                               \
+                                             label.color=0xffccffe2                                        \
+                                             background.color=0xAA d79921                                   \
+                                             background.height=20                                          \
+                                             background.corner_radius=5                                    \
+                                             script="bash $PLUGIN_DIR/time.sh"                 \
+                                                                                                           \
+              --add       item               date             right                                        \
+              --set       date               update_freq=60                                                \
+                                             icon=󰃶                                                        \
+                                             background.color=0xA Afb4934                                   \
+                                             label.color=0xffccffe2                                        \
+                                             label.font="Fira Code Bold:12"                               \
+                                             icon.padding_right=5                                          \
+                                             label.padding_left=0                                          \
+                                             background.height=20                                          \
+                                             background.corner_radius=5                                    \
+                                             script="bash $PLUGIN_DIR/date.sh"
+
+sketchybar -m --add item mic right \
+sketchybar -m --set mic update_freq=3 \
+              --set mic background.color=0xAAfe8019      \
+                        background.height=20             \
+                        background.corner_radius=5       \
+                        icon.padding_right=0             \
+                        icon.padding_left=5              \
+              --set mic script="bash $PLUGIN_DIR/mic.sh" \
+              --set mic click_script="bash $PLUGIN_DIR/mic_click.sh"
+
+                                                                                                          \
+
+sketchybar -m --add       item               cpu_label right                                               \
+              --set       cpu_label          label.font="Fira Code Bold:Semibold:7"                        \
+                                             label=CPU                                                     \
+                                             label.color=0xffccffe2                                        \
+                                             label.padding_left=10                                         \
+                                             background.color=0xAA504945 \
+                                             background.height=20 \
+                                             y_offset=6                                                    \
+                                             width=0                                                       \
+
+sketchybar -m --add       item               cpu_percent right                                             \
+              --set       cpu_percent        label.font="Fira Code Bold:Heavy:12"                                  \
+                                             label.color=0xffccffe2                                        \
+                                             y_offset=-4                                                   \
+                                             update_freq=2                                                 \
+                                             background.color=0xAA504945                                   \
+                                             background.height=20                                          \
+                                             background.corner_radius=5                                    \
+                                             background.y_offset=4                                         \
+                                             background.drawing=false \
+                                             script="bash $PLUGIN_DIR/cpu.sh"
+
+
+##### Finalizing Setup #####
+# The below command is only needed at the end of the initial configuration and
+# should never be run in an item script.
+
+sketchybar --update
+
+echo "sketchybar configuration loaded.."
